@@ -14,7 +14,21 @@ if [ ! -f "$SEED_FILE" ]; then
   exit 1
 fi
 
-echo "Seeding Neo4j (loading $SEED_FILE via cypher-shell inside the neo4j container) ..."
-docker compose exec -T neo4j cypher-shell \
-  -u "$NEO4J_USER" -p "$NEO4J_PASSWORD" < "$SEED_FILE"
+echo "Seeding Neo4j..."
+
+if docker compose ps neo4j >/dev/null 2>&1; then
+    echo "Using docker compose..."
+    docker compose exec -T neo4j cypher-shell \
+        -u "$NEO4J_USER" \
+        -p "$NEO4J_PASSWORD" \
+        < "$SEED_FILE"
+else
+    echo "Using local cypher-shell..."
+    cypher-shell \
+        -a "${NEO4J_URI:-bolt://localhost:7687}" \
+        -u "$NEO4J_USER" \
+        -p "$NEO4J_PASSWORD" \
+        < "$SEED_FILE"
+fi
+
 echo "Done."

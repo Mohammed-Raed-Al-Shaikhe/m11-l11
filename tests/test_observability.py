@@ -20,18 +20,36 @@ freely.
 """
 
 import pytest
+from fastapi.testclient import TestClient
+from api.main import app
+
+client = TestClient(app)
+
+def test_healthz_returns_ok():
+    response = client.get("/healthz")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
 
 
-def test_one():
-    # TODO: write a meaningful test of your observability layer here.
-    pytest.fail("Not implemented -- write your test here")
+def test_request_id_header_present():
+    response = client.get("/healthz")
+
+    assert response.status_code == 200
+    assert "X-Request-ID" in response.headers
+    assert len(response.headers["X-Request-ID"]) >= 8
 
 
-def test_two():
-    # TODO: write a meaningful test of your observability layer here.
-    pytest.fail("Not implemented -- write your test here")
+def test_metrics_endpoint_contains_custom_metrics():
+    # Generate some traffic
+    client.get("/healthz")
 
+    response = client.get("/metrics/")
 
-def test_three():
-    # TODO: write a meaningful test of your observability layer here.
-    pytest.fail("Not implemented -- write your test here")
+    assert response.status_code == 200
+
+    body = response.text
+
+    assert "requests_total" in body
+    assert "request_latency_seconds" in body
+    assert "inflight_requests" in body
